@@ -72,7 +72,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, 260px);
       gap: 14px;
     }
 
@@ -98,6 +98,21 @@
       font-weight: 600;
     }
 
+    .group-section {
+      margin-bottom: 32px;
+    }
+
+    .group-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 24px 8px 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
   </style>
 </head>
 <body>
@@ -107,7 +122,7 @@
       <div class="spinner" aria-label="Loading"></div>
     </div>
     <div id="error" class="error"></div>
-    <section id="dashboardGrid" class="grid"></section>
+    <section id="dashboardGrid"></section>
   </main>
 
   <script>
@@ -129,11 +144,18 @@
     function normalizeItem(item) {
       const title = item.Title;
       const link = item.Link || item.link || item.url || item.href || "";
-      return { title: String(title).trim(), link: String(link).trim() };
+      const group = item.Group || item.group || "OTHERS";
+      return {
+        title: String(title).trim(),
+        link: String(link).trim(),
+        group: String(group).trim()
+      };
     }
 
     function renderDashboards(list) {
       gridEl.innerHTML = "";
+      errorEl.textContent = "";
+
       const valid = list
         .map(normalizeItem)
         .filter(function(d) { return d.link.length > 0; });
@@ -143,15 +165,47 @@
         return;
       }
 
-      valid.forEach(function(dashboard) {
-        const card = document.createElement("a");
-        card.className = "card";
-        card.href = dashboard.link;
-        card.target = "_blank";
-        card.rel = "noopener noreferrer";
-        card.innerHTML =
-          '<h2 class="title">' + escapeHtml(dashboard.title) + '</h2>';
-        gridEl.appendChild(card);
+      // Group items by group
+      const groups = {};
+      valid.forEach(function(item) {
+        const gName = item.group;
+        if (!groups[gName]) {
+          groups[gName] = [];
+        }
+        groups[gName].push(item);
+      });
+
+      // Sort group names so they are rendered in a consistent order
+      const groupNames = Object.keys(groups).sort();
+
+      groupNames.forEach(function(gName) {
+        // Create a group section container
+        const section = document.createElement("div");
+        section.className = "group-section";
+
+        // Group title/heading
+        const heading = document.createElement("h2");
+        heading.className = "group-title";
+        heading.textContent = gName;
+        section.appendChild(heading);
+
+        // Group grid container
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        groups[gName].forEach(function(dashboard) {
+          const card = document.createElement("a");
+          card.className = "card";
+          card.href = dashboard.link;
+          card.target = "_blank";
+          card.rel = "noopener noreferrer";
+          card.innerHTML =
+            '<h3 class="title">' + escapeHtml(dashboard.title) + '</h3>';
+          grid.appendChild(card);
+        });
+
+        section.appendChild(grid);
+        gridEl.appendChild(section);
       });
     }
 
